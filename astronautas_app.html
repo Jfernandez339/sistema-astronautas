@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Gestión Espacial</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:       #0a0e1a;
+  --panel:    #0f1528;
+  --card:     #141b30;
+  --border:   #1e2a45;
+  --accent:   #4fc3f7;
+  --accent2:  #00e5ff;
+  --green:    #69f0ae;
+  --red:      #ff5252;
+  --yellow:   #ffd740;
+  --text:     #e8eaf6;
+  --muted:    #546e8a;
+  --mono:     'Space Mono', monospace;
+  --sans:     'Inter', sans-serif;
+}
+
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  display:flex;align-items:center;gap:1rem;
+  height:56px;position:sticky;top:0;z-index:100;
+}
+.logo{font-family:var(--mono);font-size:1rem;color:var(--accent2);letter-spacing:2px;white-space:nowrap}
+.logo span{color:var(--muted)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);margin-left:auto;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-label{font-size:.72rem;color:var(--muted);font-family:var(--mono)}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;min-height:0}
+
+/* SIDEBAR */
+nav.sidebar{
+  width:200px;flex-shrink:0;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:1.5rem 0;
+  display:flex;flex-direction:column;gap:.25rem;
+}
+.nav-section{
+  font-family:var(--mono);font-size:.62rem;color:var(--muted);
+  letter-spacing:3px;text-transform:uppercase;
+  padding:.5rem 1.2rem .25rem;
+}
+.nav-btn{
+  display:flex;align-items:center;gap:.75rem;
+  padding:.6rem 1.2rem;
+  background:none;border:none;
+  color:var(--muted);font-family:var(--sans);font-size:.88rem;
+  cursor:pointer;text-align:left;width:100%;
+  border-left:2px solid transparent;
+  transition:color .15s,border-color .15s,background .15s;
+}
+.nav-btn:hover{color:var(--text);background:rgba(79,195,247,.05)}
+.nav-btn.active{color:var(--accent);border-left-color:var(--accent);background:rgba(79,195,247,.08)}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+
+/* MAIN */
+main{flex:1;padding:2rem;overflow-y:auto}
+
+/* VISTAS */
+.vista{display:none}
+.vista.activa{display:block}
+
+/* ENCABEZADO DE VISTA */
+.vista-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+.vista-titulo{font-family:var(--mono);font-size:1.1rem;color:var(--accent);letter-spacing:1px}
+.vista-sub{font-size:.8rem;color:var(--muted);margin-top:.2rem}
+
+/* BOTONES */
+.btn{
+  font-family:var(--sans);font-size:.82rem;font-weight:600;
+  padding:.5rem 1.1rem;border:none;cursor:pointer;
+  display:inline-flex;align-items:center;gap:.4rem;
+  transition:opacity .15s,transform .1s;letter-spacing:.5px;
+}
+.btn:hover{opacity:.85;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--accent);color:#0a0e1a}
+.btn-danger{background:var(--red);color:#fff}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+.btn-sm{padding:.3rem .7rem;font-size:.75rem}
+
+/* TABLA */
+.tabla-wrap{overflow-x:auto;border:1px solid var(--border);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+thead{background:rgba(79,195,247,.06)}
+th{
+  font-family:var(--mono);font-size:.65rem;color:var(--muted);
+  letter-spacing:2px;text-transform:uppercase;
+  padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+td{padding:.75rem 1rem;border-bottom:1px solid rgba(30,42,69,.6);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(79,195,247,.03)}
+.id-badge{
+  font-family:var(--mono);font-size:.75rem;
+  background:rgba(79,195,247,.1);color:var(--accent);
+  padding:.2rem .5rem;white-space:nowrap;
+}
+.estado-badge{
+  font-size:.7rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+  padding:.2rem .6rem;
+}
+.estado-activo{background:rgba(105,240,174,.15);color:var(--green)}
+.estado-inactivo{background:rgba(255,82,82,.15);color:var(--red)}
+.acciones{display:flex;gap:.4rem}
+.empty-row td{text-align:center;color:var(--muted);padding:2rem;font-size:.85rem;font-family:var(--mono)}
+
+/* MODAL */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  z-index:200;align-items:center;justify-content:center;padding:1rem;
+}
+.modal-overlay.abierto{display:flex}
+.modal{
+  background:var(--card);border:1px solid var(--border);
+  width:100%;max-width:520px;max-height:90vh;overflow-y:auto;
+  padding:2rem;position:relative;
+}
+.modal-titulo{font-family:var(--mono);color:var(--accent);font-size:1rem;margin-bottom:1.5rem;letter-spacing:1px}
+.modal-close{
+  position:absolute;top:1rem;right:1rem;
+  background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;line-height:1;
+}
+.modal-close:hover{color:var(--text)}
+
+/* FORMULARIO */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.campo{display:flex;flex-direction:column;gap:.4rem}
+.campo.full{grid-column:1/-1}
+label{font-size:.72rem;color:var(--muted);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase}
+input,select{
+  background:var(--panel);border:1px solid var(--border);
+  color:var(--text);font-family:var(--sans);font-size:.88rem;
+  padding:.6rem .8rem;outline:none;
+  transition:border-color .15s;width:100%;
+}
+input:focus,select:focus{border-color:var(--accent)}
+select option{background:var(--panel)}
+.form-actions{display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.5rem}
+.error-msg{font-size:.75rem;color:var(--red);margin-top:.2rem;display:none}
+.error-msg.visible{display:block}
+
+/* CARDS ESTADÍSTICAS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);padding:1.2rem 1.5rem}
+.stat-num{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--accent2);line-height:1}
+.stat-label{font-size:.72rem;color:var(--muted);margin-top:.3rem;text-transform:uppercase;letter-spacing:1px}
+
+/* REPORTE */
+.reporte-card{background:var(--card);border:1px solid var(--border);padding:1.5rem;margin-bottom:1rem}
+.reporte-titulo{font-family:var(--mono);font-size:.85rem;color:var(--accent);margin-bottom:1rem;letter-spacing:1px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.info-fila{display:flex;flex-direction:column;gap:.15rem}
+.info-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono)}
+.info-valor{font-size:.88rem;color:var(--text)}
+.tripulacion-lista{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.trip-item{
+  display:flex;align-items:center;gap:.8rem;
+  padding:.4rem 0;font-size:.83rem;color:var(--muted);
+}
+.trip-item .id-badge{font-size:.7rem}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:1.5rem;right:1.5rem;
+  background:var(--card);border:1px solid var(--border);
+  border-left:3px solid var(--green);
+  padding:.8rem 1.2rem;font-size:.83rem;
+  z-index:300;opacity:0;transform:translateY(10px);
+  transition:opacity .2s,transform .2s;pointer-events:none;
+}
+.toast.visible{opacity:1;transform:translateY(0)}
+.toast.error{border-left-color:var(--red)}
+
+/* FILTRO */
+.filtros{display:flex;gap:.7rem;margin-bottom:1rem;flex-wrap:wrap}
+.filtro-input{
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text);font-size:.83rem;padding:.45rem .8rem;
+  outline:none;flex:1;min-width:160px;
+}
+.filtro-input:focus{border-color:var(--accent)}
+
+@media(max-width:640px){
+  nav.sidebar{width:52px}
+  .nav-btn span:not(.nav-icon){display:none}
+  .nav-section{display:none}
+  .form-grid{grid-template-columns:1fr}
+  .campo.full{grid-column:1}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SGE<span>://</span>SISTEMA ESPACIAL</div>
+  <div class="status-dot"></div>
+  <div class="status-label">EN LÍNEA</div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-section">Módulos</div>
+    <button class="nav-btn active" onclick="mostrarVista('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">🛰</span><span>Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="mostrarVista('astronautas')" id="nav-astronautas">
+      <span class="nav-icon">👨‍🚀</span><span>Astronautas</span>
+    </button>
+    <button class="nav-btn" onclick="mostrarVista('misiones')" id="nav-misiones">
+      <span class="nav-icon">🚀</span><span>Misiones</span>
+    </button>
+    <div class="nav-section" style="margin-top:.5rem">Reportes</div>
+    <button class="nav-btn" onclick="mostrarVista('reportes')" id="nav-reportes">
+      <span class="nav-icon">📊</span><span>Reportes</span>
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <div class="vista activa" id="vista-dashboard">
+      <div class="vista-header">
+        <div>
+          <div class="vista-titulo">// DASHBOARD</div>
+          <div class="vista-sub">Resumen general del sistema</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:1rem;letter-spacing:2px">ÚLTIMAS MISIONES</div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Estado</th><th>Costo Total</th></tr></thead>
+          <tbody id="tabla-dashboard"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ASTRONAUTAS -->
+    <div class="vista" id="vista-astronautas">
+      <div class="vista-header">
+        <div>
+          <div class="vista-titulo">// ASTRONAUTAS</div>
+          <div class="vista-sub">Gestión del personal espacial</div>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalAstronauta()">+ Agregar</button>
+      </div>
+      <div class="filtros">
+        <input class="filtro-input" type="text" placeholder="Buscar por nombre o ID..." oninput="renderAstronautas(this.value)"/>
+      </div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Cédula</th><th>Profesión</th><th>Nacionalidad</th><th>Salario</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tabla-astronautas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MISIONES -->
+    <div class="vista" id="vista-misiones">
+      <div class="vista-header">
+        <div>
+          <div class="vista-titulo">// MISIONES</div>
+          <div class="vista-sub">Gestión de misiones espaciales</div>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalMision()">+ Agregar</button>
+      </div>
+      <div class="filtros">
+        <input class="filtro-input" type="text" placeholder="Buscar por nombre o ID..." oninput="renderMisiones(this.value)"/>
+      </div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Nave</th><th>Duración</th><th>Costo</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tabla-misiones"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTES -->
+    <div class="vista" id="vista-reportes">
+      <div class="vista-header">
+        <div>
+          <div class="vista-titulo">// REPORTES</div>
+          <div class="vista-sub">Análisis y consultas del sistema</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="stats-reportes"></div>
+      <div id="reporte-mayor-costo"></div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin:1.5rem 0 .8rem;letter-spacing:2px">FILTRAR MISIONES POR TIPO DE NAVE</div>
+      <div class="filtros">
+        <select class="filtro-input" onchange="filtrarPorNave(this.value)" style="max-width:220px">
+          <option value="">— Todas —</option>
+          <option value="Automática">Automática</option>
+          <option value="Manual">Manual</option>
+        </select>
+      </div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Nave</th><th>Duración</th><th>Costo</th><th>Estado</th></tr></thead>
+          <tbody id="tabla-reporte-naves"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL ASTRONAUTA -->
+<div class="modal-overlay" id="modal-astronauta">
+  <div class="modal">
+    <button class="modal-close" onclick="cerrarModal('modal-astronauta')">✕</button>
+    <div class="modal-titulo" id="titulo-modal-ast">// AGREGAR ASTRONAUTA</div>
+    <div class="form-grid">
+      <div class="campo full">
+        <label>Nombre completo</label>
+        <input type="text" id="ast-nombre" placeholder="Mín. 3 caracteres"/>
+        <span class="error-msg" id="err-ast-nombre"></span>
+      </div>
+      <div class="campo">
+        <label>Cédula (9 dígitos)</label>
+        <input type="text" id="ast-cedula" placeholder="000000000" maxlength="9"/>
+        <span class="error-msg" id="err-ast-cedula"></span>
+      </div>
+      <div class="campo">
+        <label>Profesión</label>
+        <select id="ast-profesion">
+          <option value="">Seleccionar...</option>
+          <option>Químico</option>
+          <option>Físico</option>
+          <option>Ingeniero</option>
+        </select>
+        <span class="error-msg" id="err-ast-profesion"></span>
+      </div>
+      <div class="campo">
+        <label>Nacionalidad</label>
+        <input type="text" id="ast-nacionalidad" placeholder="País de origen"/>
+        <span class="error-msg" id="err-ast-nacionalidad"></span>
+      </div>
+      <div class="campo">
+        <label>Estado</label>
+        <select id="ast-estado">
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+      <div class="campo full">
+        <label>Salario (₡)</label>
+        <input type="number" id="ast-salario" placeholder="0" min="1"/>
+        <span class="error-msg" id="err-ast-salario"></span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-astronauta')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAstronauta()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MISIÓN -->
+<div class="modal-overlay" id="modal-mision">
+  <div class="modal">
+    <button class="modal-close" onclick="cerrarModal('modal-mision')">✕</button>
+    <div class="modal-titulo" id="titulo-modal-mis">// AGREGAR MISIÓN</div>
+    <div class="form-grid">
+      <div class="campo full">
+        <label>Nombre de la misión</label>
+        <input type="text" id="mis-nombre" placeholder="Mín. 3 caracteres"/>
+        <span class="error-msg" id="err-mis-nombre"></span>
+      </div>
+      <div class="campo">
+        <label>Tipo de misión</label>
+        <select id="mis-tipo">
+          <option value="">Seleccionar...</option>
+          <option>Microgravedad</option>
+          <option>Biología humana</option>
+          <option>Física de materiales</option>
+        </select>
+        <span class="error-msg" id="err-mis-tipo"></span>
+      </div>
+      <div class="campo">
+        <label>Tipo de nave</label>
+        <select id="mis-nave">
+          <option value="">Seleccionar...</option>
+          <option>Automática</option>
+          <option>Manual</option>
+        </select>
+        <span class="error-msg" id="err-mis-nave"></span>
+      </div>
+      <div class="campo">
+        <label>Duración (días)</label>
+        <input type="number" id="mis-duracion" placeholder="0" min="1"/>
+        <span class="error-msg" id="err-mis-duracion"></span>
+      </div>
+      <div class="campo">
+        <label>Experimentos previos</label>
+        <select id="mis-experimentos">
+          <option value="No">No</option>
+          <option value="Si">Sí</option>
+        </select>
+      </div>
+      <div class="campo full">
+        <label>Astronautas activos disponibles</label>
+        <div id="lista-checkboxes" style="border:1px solid var(--border);padding:.8rem;max-height:160px;overflow-y:auto;background:var(--panel);display:flex;flex-direction:column;gap:.5rem;font-size:.83rem"></div>
+        <span class="error-msg" id="err-mis-ast"></span>
+      </div>
+      <div class="campo full" style="background:rgba(79,195,247,.05);border:1px solid var(--border);padding:.8rem">
+        <label>Costo estimado</label>
+        <div id="costo-preview" style="font-family:var(--mono);font-size:1.3rem;color:var(--accent2)">₡ 0</div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-mision')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMision()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DATOS =====================
+let astronautas = [];
+let misiones = [];
+let contAst = 1;
+let contMis = 1;
+let editandoAstId = null;
+let editandoMisId = null;
+
+// ===================== NAVEGACIÓN =====================
+function mostrarVista(nombre) {
+  document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('vista-' + nombre).classList.add('activa');
+  document.getElementById('nav-' + nombre).classList.add('active');
+  if (nombre === 'dashboard') renderDashboard();
+  if (nombre === 'reportes') renderReportes();
+}
+
+// ===================== TOAST =====================
+function toast(msg, error = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (error ? ' error' : '') + ' visible';
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ===================== MODALES =====================
+function abrirModal(id) {
+  document.getElementById(id).classList.add('abierto');
+}
+function cerrarModal(id) {
+  document.getElementById(id).classList.remove('abierto');
+  limpiarErrores();
+  editandoAstId = null;
+  editandoMisId = null;
+}
+
+// ===================== CÁLCULO DE COSTO =====================
+function calcularCosto(duracion, listaAst, tipoNave, experimentos) {
+  let costo = 0;
+  costo += duracion * 1000;
+  costo += listaAst.length * 5000;
+  listaAst.forEach(a => { costo += a.salario; });
+  if (tipoNave === 'Automática') costo += 150000;
+  else if (tipoNave === 'Manual') costo += 85000;
+  if (experimentos === 'Si') costo += 20000;
+  return costo;
+}
+
+// ===================== ASTRONAUTAS =====================
+function abrirModalAstronauta(id = null) {
+  document.getElementById('titulo-modal-ast').textContent = id ? '// EDITAR ASTRONAUTA' : '// AGREGAR ASTRONAUTA';
+  limpiarFormAst();
+  editandoAstId = id;
+  if (id) {
+    const a = astronautas.find(x => x.id === id);
+    document.getElementById('ast-nombre').value = a.nombre;
+    document.getElementById('ast-cedula').value = a.cedula;
+    document.getElementById('ast-profesion').value = a.profesion;
+    document.getElementById('ast-estado').value = a.estado;
+    document.getElementById('ast-nacionalidad').value = a.nacionalidad;
+    document.getElementById('ast-salario').value = a.salario;
+    document.getElementById('ast-cedula').disabled = true;
+  } else {
+    document.getElementById('ast-cedula').disabled = false;
+  }
+  abrirModal('modal-astronauta');
+}
+
+function limpiarFormAst() {
+  ['ast-nombre','ast-cedula','ast-profesion','ast-estado','ast-nacionalidad','ast-salario'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.tagName === 'SELECT') el.selectedIndex = 0;
+    else el.value = '';
+  });
+  document.getElementById('ast-estado').value = 'activo';
+}
+
+function mostrarError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function limpiarErrores() {
+  document.querySelectorAll('.error-msg').forEach(e => { e.textContent = ''; e.classList.remove('visible'); });
+}
+
+function guardarAstronauta() {
+  limpiarErrores();
+  const nombre = document.getElementById('ast-nombre').value.trim();
+  const cedula = document.getElementById('ast-cedula').value.trim();
+  const profesion = document.getElementById('ast-profesion').value;
+  const estado = document.getElementById('ast-estado').value;
+  const nacionalidad = document.getElementById('ast-nacionalidad').value.trim();
+  const salario = parseFloat(document.getElementById('ast-salario').value);
+  let ok = true;
+
+  if (nombre.length < 3) { mostrarError('err-ast-nombre', 'Mínimo 3 caracteres.'); ok = false; }
+  if (!editandoAstId) {
+    if (!/^\d{9}$/.test(cedula)) { mostrarError('err-ast-cedula', 'Debe tener exactamente 9 dígitos.'); ok = false; }
+    else if (astronautas.some(a => a.cedula === cedula)) { mostrarError('err-ast-cedula', 'Cédula ya registrada.'); ok = false; }
+  }
+  if (!profesion) { mostrarError('err-ast-profesion', 'Seleccione una profesión.'); ok = false; }
+  if (nacionalidad.length < 3) { mostrarError('err-ast-nacionalidad', 'Mínimo 3 caracteres.'); ok = false; }
+  if (!salario || salario <= 0) { mostrarError('err-ast-salario', 'Ingrese un salario mayor a 0.'); ok = false; }
+  if (!ok) return;
+
+  if (editandoAstId) {
+    const a = astronautas.find(x => x.id === editandoAstId);
+    a.nombre = nombre; a.profesion = profesion; a.estado = estado;
+    a.nacionalidad = nacionalidad; a.salario = salario;
+    toast('Astronauta actualizado correctamente.');
+  } else {
+    const id = 'AST-' + String(contAst).padStart(2, '0');
+    contAst++;
+    astronautas.push({ id, nombre, cedula, profesion, estado, nacionalidad, salario });
+    toast('Astronauta ' + id + ' registrado.');
+  }
+  cerrarModal('modal-astronauta');
+  renderAstronautas();
+}
+
+function eliminarAstronauta(id) {
+  if (!confirm('¿Eliminar astronauta ' + id + '?')) return;
+  astronautas = astronautas.filter(a => a.id !== id);
+  toast('Astronauta eliminado.');
+  renderAstronautas();
+}
+
+function renderAstronautas(filtro = '') {
+  const tbody = document.getElementById('tabla-astronautas');
+  const lista = astronautas.filter(a =>
+    a.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
+    a.id.toLowerCase().includes(filtro.toLowerCase())
+  );
+  if (!lista.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Sin astronautas registrados.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(a => `
+    <tr>
+      <td><span class="id-badge">${a.id}</span></td>
+      <td>${a.nombre}</td>
+      <td>${a.cedula}</td>
+      <td>${a.profesion}</td>
+      <td>${a.nacionalidad}</td>
+      <td>₡${a.salario.toLocaleString()}</td>
+      <td><span class="estado-badge ${a.estado === 'activo' ? 'estado-activo' : 'estado-inactivo'}">${a.estado}</span></td>
+      <td class="acciones">
+        <button class="btn btn-ghost btn-sm" onclick="abrirModalAstronauta('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarAstronauta('${a.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ===================== MISIONES =====================
+function abrirModalMision(id = null) {
+  document.getElementById('titulo-modal-mis').textContent = id ? '// EDITAR MISIÓN' : '// AGREGAR MISIÓN';
+  limpiarFormMis();
+  cargarCheckboxesAstronautas();
+  editandoMisId = id;
+  if (id) {
+    const m = misiones.find(x => x.id === id);
+    document.getElementById('mis-nombre').value = m.nombre;
+    document.getElementById('mis-tipo').value = m.tipo;
+    document.getElementById('mis-nave').value = m.nave;
+    document.getElementById('mis-duracion').value = m.duracion;
+    document.getElementById('mis-experimentos').value = m.experimentos;
+    m.astronautas.forEach(a => {
+      const cb = document.getElementById('cb-' + a.id);
+      if (cb) cb.checked = true;
+    });
+  }
+  actualizarCostoPreview();
+  abrirModal('modal-mision');
+}
+
+function limpiarFormMis() {
+  document.getElementById('mis-nombre').value = '';
+  document.getElementById('mis-tipo').selectedIndex = 0;
+  document.getElementById('mis-nave').selectedIndex = 0;
+  document.getElementById('mis-duracion').value = '';
+  document.getElementById('mis-experimentos').value = 'No';
+}
+
+function cargarCheckboxesAstronautas() {
+  const cont = document.getElementById('lista-checkboxes');
+  const activos = astronautas.filter(a => a.estado === 'activo');
+  if (!activos.length) {
+    cont.innerHTML = '<span style="color:var(--muted);font-size:.8rem">No hay astronautas activos disponibles.</span>';
+    return;
+  }
+  cont.innerHTML = activos.map(a => `
+    <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;color:var(--text)">
+      <input type="checkbox" id="cb-${a.id}" value="${a.id}" onchange="actualizarCostoPreview()"
+        style="width:auto;background:none;accent-color:var(--accent)"/>
+      <span class="id-badge" style="font-size:.7rem">${a.id}</span> ${a.nombre} — ₡${a.salario.toLocaleString()}
+    </label>`).join('');
+}
+
+function getAstronautasSeleccionados() {
+  return astronautas.filter(a => {
+    const cb = document.getElementById('cb-' + a.id);
+    return cb && cb.checked;
+  });
+}
+
+function actualizarCostoPreview() {
+  const duracion = parseInt(document.getElementById('mis-duracion').value) || 0;
+  const nave = document.getElementById('mis-nave').value;
+  const exp = document.getElementById('mis-experimentos').value;
+  const seleccionados = getAstronautasSeleccionados();
+  const costo = calcularCosto(duracion, seleccionados, nave, exp);
+  document.getElementById('costo-preview').textContent = '₡ ' + costo.toLocaleString();
+}
+
+['mis-duracion','mis-nave','mis-experimentos'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', actualizarCostoPreview);
+  document.getElementById(id)?.addEventListener('change', actualizarCostoPreview);
+});
+
+function guardarMision() {
+  limpiarErrores();
+  const nombre = document.getElementById('mis-nombre').value.trim();
+  const tipo = document.getElementById('mis-tipo').value;
+  const nave = document.getElementById('mis-nave').value;
+  const duracion = parseInt(document.getElementById('mis-duracion').value);
+  const experimentos = document.getElementById('mis-experimentos').value;
+  const seleccionados = getAstronautasSeleccionados();
+  let ok = true;
+
+  if (nombre.length < 3) { mostrarError('err-mis-nombre', 'Mínimo 3 caracteres.'); ok = false; }
+  if (!tipo) { mostrarError('err-mis-tipo', 'Seleccione un tipo.'); ok = false; }
+  if (!nave) { mostrarError('err-mis-nave', 'Seleccione el tipo de nave.'); ok = false; }
+  if (!duracion || duracion <= 0) { mostrarError('err-mis-duracion', 'Duración mayor a 0.'); ok = false; }
+  if (!seleccionados.length) { mostrarError('err-mis-ast', 'Asocie al menos un astronauta activo.'); ok = false; }
+  if (!ok) return;
+
+  const costo = calcularCosto(duracion, seleccionados, nave, experimentos);
+
+  if (editandoMisId) {
+    const m = misiones.find(x => x.id === editandoMisId);
+    m.nombre = nombre; m.tipo = tipo; m.nave = nave;
+    m.duracion = duracion; m.experimentos = experimentos;
+    m.astronautas = seleccionados; m.costo = costo;
+    toast('Misión actualizada correctamente.');
+  } else {
+    const id = 'MIS-' + String(contMis).padStart(2, '0');
+    contMis++;
+    misiones.push({ id, nombre, tipo, nave, duracion, experimentos, astronautas: seleccionados, costo, estado: 'activa' });
+    toast('Misión ' + id + ' registrada. Costo: ₡' + costo.toLocaleString());
+  }
+  cerrarModal('modal-mision');
+  renderMisiones();
+}
+
+function eliminarMision(id) {
+  if (!confirm('¿Eliminar misión ' + id + '?')) return;
+  misiones = misiones.filter(m => m.id !== id);
+  toast('Misión eliminada.');
+  renderMisiones();
+}
+
+function cambiarEstadoMision(id) {
+  const m = misiones.find(x => x.id === id);
+  m.estado = m.estado === 'activa' ? 'inactiva' : 'activa';
+  toast('Estado de ' + id + ' cambiado a ' + m.estado + '.');
+  renderMisiones();
+}
+
+function renderMisiones(filtro = '') {
+  const tbody = document.getElementById('tabla-misiones');
+  const lista = misiones.filter(m =>
+    m.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
+    m.id.toLowerCase().includes(filtro.toLowerCase())
+  );
+  if (!lista.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Sin misiones registradas.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(m => `
+    <tr>
+      <td><span class="id-badge">${m.id}</span></td>
+      <td>${m.nombre}</td>
+      <td>${m.tipo}</td>
+      <td>${m.nave}</td>
+      <td>${m.duracion} días</td>
+      <td>₡${m.costo.toLocaleString()}</td>
+      <td><span class="estado-badge ${m.estado === 'activa' ? 'estado-activo' : 'estado-inactivo'}" style="cursor:pointer" onclick="cambiarEstadoMision('${m.id}')" title="Clic para cambiar">${m.estado}</span></td>
+      <td class="acciones">
+        <button class="btn btn-ghost btn-sm" onclick="abrirModalMision('${m.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarMision('${m.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard() {
+  const activos = astronautas.filter(a => a.estado === 'activo').length;
+  const misionesActivas = misiones.filter(m => m.estado === 'activa').length;
+  const costoTotal = misiones.reduce((s, m) => s + m.costo, 0);
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${astronautas.length}</div><div class="stat-label">Astronautas</div></div>
+    <div class="stat-card"><div class="stat-num">${activos}</div><div class="stat-label">Activos</div></div>
+    <div class="stat-card"><div class="stat-num">${misiones.length}</div><div class="stat-label">Misiones</div></div>
+    <div class="stat-card"><div class="stat-num">${misionesActivas}</div><div class="stat-label">En curso</div></div>
+    <div class="stat-card"><div class="stat-num" style="font-size:1.3rem">₡${costoTotal.toLocaleString()}</div><div class="stat-label">Costo acumulado</div></div>
+  `;
+
+  const tbody = document.getElementById('tabla-dashboard');
+  const recientes = [...misiones].reverse().slice(0, 5);
+  if (!recientes.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Sin misiones registradas.</td></tr>';
+  } else {
+    tbody.innerHTML = recientes.map(m => `
+      <tr>
+        <td><span class="id-badge">${m.id}</span></td>
+        <td>${m.nombre}</td>
+        <td>${m.tipo}</td>
+        <td><span class="estado-badge ${m.estado === 'activa' ? 'estado-activo' : 'estado-inactivo'}">${m.estado}</span></td>
+        <td>₡${m.costo.toLocaleString()}</td>
+      </tr>`).join('');
+  }
+}
+
+// ===================== REPORTES =====================
+function renderReportes() {
+  const porNave = { 'Automática': 0, 'Manual': 0 };
+  let mayorCosto = null;
+  misiones.forEach(m => {
+    porNave[m.nave] = (porNave[m.nave] || 0) + 1;
+    if (!mayorCosto || m.costo > mayorCosto.costo) mayorCosto = m;
+  });
+
+  document.getElementById('stats-reportes').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${porNave['Automática'] || 0}</div><div class="stat-label">Naves automáticas</div></div>
+    <div class="stat-card"><div class="stat-num">${porNave['Manual'] || 0}</div><div class="stat-label">Naves manuales</div></div>
+    <div class="stat-card"><div class="stat-num">${misiones.filter(m=>m.experimentos==='Si').length}</div><div class="stat-label">Con experimentos</div></div>
+  `;
+
+  const divMayor = document.getElementById('reporte-mayor-costo');
+  if (mayorCosto) {
+    divMayor.innerHTML = `
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:.8rem;letter-spacing:2px">MISIÓN CON MAYOR COSTO</div>
+      <div class="reporte-card">
+        <div class="reporte-titulo">🏆 ${mayorCosto.id} — ${mayorCosto.nombre}</div>
+        <div class="info-grid">
+          <div class="info-fila"><div class="info-label">Tipo</div><div class="info-valor">${mayorCosto.tipo}</div></div>
+          <div class="info-fila"><div class="info-label">Nave</div><div class="info-valor">${mayorCosto.nave}</div></div>
+          <div class="info-fila"><div class="info-label">Duración</div><div class="info-valor">${mayorCosto.duracion} días</div></div>
+          <div class="info-fila"><div class="info-label">Experimentos</div><div class="info-valor">${mayorCosto.experimentos}</div></div>
+          <div class="info-fila"><div class="info-label">Estado</div><div class="info-valor"><span class="estado-badge ${mayorCosto.estado==='activa'?'estado-activo':'estado-inactivo'}">${mayorCosto.estado}</span></div></div>
+          <div class="info-fila"><div class="info-label">Costo total</div><div class="info-valor" style="color:var(--accent2);font-family:var(--mono);font-size:1.1rem">₡${mayorCosto.costo.toLocaleString()}</div></div>
+        </div>
+        <div class="tripulacion-lista">
+          <div class="info-label" style="margin-bottom:.5rem">Tripulación</div>
+          ${mayorCosto.astronautas.map(a=>`
+            <div class="trip-item"><span class="id-badge">${a.id}</span>${a.nombre} — ${a.profesion}</div>
+          `).join('')}
+        </div>
+      </div>`;
+  } else {
+    divMayor.innerHTML = '';
+  }
+  filtrarPorNave('');
+}
+
+function filtrarPorNave(tipo) {
+  const lista = tipo ? misiones.filter(m => m.nave === tipo) : misiones;
+  const tbody = document.getElementById('tabla-reporte-naves');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin misiones para mostrar.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(m => `
+    <tr>
+      <td><span class="id-badge">${m.id}</span></td>
+      <td>${m.nombre}</td>
+      <td>${m.nave}</td>
+      <td>${m.duracion} días</td>
+      <td>₡${m.costo.toLocaleString()}</td>
+      <td><span class="estado-badge ${m.estado==='activa'?'estado-activo':'estado-inactivo'}">${m.estado}</span></td>
+    </tr>`).join('');
+}
+
+// Init
+renderDashboard();
+</script>
+</body>
+</html>
